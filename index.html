@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLUBICLES Collaboration Board</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --black: #000000;
+            --white: #FFFFFF;
+            --grey: #CCCCCC;
+            --light-grey: #333333;
+            --green: #45DE10;
+            --orange: #FF6900;
+            --violet: #8F00FF;
+            --dark-green: #007700;
+            --excel-grey: #F1F1F1;
+            --excel-dark: #E6E6E6;
+            --excel-border: #BFBFBF;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #111;
+            color: var(--white);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .frame-container {
+            width: 100%;
+            border: 2px solid var(--orange);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(255, 105, 0, 0.3);
+        }
+        
+        .deck-container {
+            width: 100%;
+            background-color: var(--black);
+            position: relative;
+        }
+        
+        .slide {
+            width: 100%;
+            padding: 70px 30px 100px;
+            background-color: var(--black);
+            position: relative;
+            border-bottom: 1px solid var(--grey);
+        }
+        
+        .slide-header {
+            position: absolute;
+            top: 30px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            color: var(--white);
+        }
+        
+        .slide-footer {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            text-align: right;
+            font-size: 1rem;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            text-align: center;
+            color: var(--white);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+        }
+        
+        h2 {
+            font-size: 2rem;
+        }
+        
+        h3 {
+            font-size: 1.5rem;
+            color: var(--grey);
+        }
+        
+        p, li {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            color: var(--white);
+        }
+        
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 20px 0;
+            text-align: left;
+        }
+        
+        li {
+            margin-bottom: 10px;
+            position: relative;
+            padding-left: 25px;
+            font-size: 1.1rem;
+        }
+        
+        li:before {
+            content: "■";
+            position: absolute;
+            left: 0;
+            color: var(--green);
+            font-size: 1rem;
+        }
+        
+        .currency {
+            color: var(--green);
+            font-weight: bold;
+        }
+
+        .excel-style {
+            background-color: var(--excel-grey);
+            border: 1px solid var(--excel-border);
+            color: #000;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+            margin-top: 30px;
+        }
+        
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background-color: #FFF;
+            color: #000;
+            border: 1px solid var(--excel-border);
+        }
+        
+        .excel-table th {
+            background-color: var(--excel-dark);
+            color: #000;
+            text-align: center;
+            padding: 10px;
+            border: 1px solid var(--excel-border);
+            font-weight: bold;
+        }
+        
+        .excel-table td {
+            padding: 10px;
+            border: 1px solid var(--excel-border);
+            color: #000;
+            text-align: center;
+        }
+        
+        .excel-table tr:nth-child(even) {
+            background-color: var(--excel-grey);
+        }
+        
+        .excel-table .currency {
+            color: var(--dark-green);
+            font-weight: bold;
+        }
+        
+        .phase-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .phase-tab {
+            padding: 15px 30px;
+            margin: 5px 10px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--orange);
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.3s ease;
+        }
+        
+        .phase-tab.active {
+            background-color: var(--orange);
+            color: var(--black);
+        }
+        
+        .phase-content {
+            display: none;
+        }
+        
+        .phase-content.active {
+            display: block;
+        }
+        
+        .collab-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--green);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            cursor: pointer;
+        }
+        
+        .collab-card h4 {
+            color: var(--green);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+        }
+        
+        .collab-card .expand-icon {
+            font-size: 1.5rem;
+            transition: transform 0.3s ease;
+        }
+
+        .collab-card.expanded .expand-icon {
+            transform: rotate(45deg);
+        }
+        
+        .collab-details {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--grey);
+            text-align: left;
+        }
+        
+        .collab-card.expanded .collab-details {
+            display: block;
+        }
+
+        .conclusion {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            border-left: 3px solid var(--green);
+            border-right: 3px solid var(--green);
+        }
+        
+        .conclusion p {
+            font-size: 1.3rem;
+            line-height: 1.8;
+        }
+
+        .strategic-initiative {
+            background: rgba(143, 0, 255, 0.1);
+            border: 1px solid var(--violet);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 30px 0;
+        }
+        
+        .strategic-initiative h3 {
+            color: var(--violet);
+            text-align: left;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8rem; }
+            h2 { font-size: 1.5rem; }
+            h3 { font-size: 1.2rem; }
+            p, li { font-size: 1rem; }
+            .slide { padding: 60px 15px 80px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="frame-container">
+            <div class="deck-container">
+                <div class="slide" id="collab-board">
+                    <h1>CLUBICLES COLLABORATION BOARD</h1>
+                    <h3>Strategic Partnerships & Investor Opportunities</h3>
+                    
+                    <div class="phase-tabs">
+                        <div class="phase-tab active" data-phase="phase1">Phase 1: Bangalore Launch</div>
+                        <div class="phase-tab" data-phase="phase2">Phase 2: Metro Expansion</div>
+                        <div class="phase-tab" data-phase="phase3">Phase 3: Nationwide Scale</div>
+                    </div>
+                    
+                    <div class="phase-content active" id="phase1-content">
+                        <div class="conclusion">
+                            <p>Focus on validating the asset-light model in Bangalore by onboarding 50+ diverse spaces and acquiring the first 1,000 members to prove product-market fit and operational efficiency.</p>
+                        </div>
+                        
+                        <div class="strategic-initiative">
+                            <h3>Key Initiative: Hyperlocal Network Density</h3>
+                            <p>Instead of focusing on large central hubs, our strategy is to partner with a wide range of small, underutilized spaces—cafes, training centers, and even apartment complex business centers—to make the "15-minute workspace access" promise a reality from day one.</p>
+                            <ul>
+                                <li>Target: Onboard 50+ spaces in Bangalore within 6 months.</li>
+                                <li>Benefit: Creates a strong local network effect and reduces travel time, aligning with our sustainability goals.</li>
+                            </ul>
+                        </div>
+                        
+                        <h3>Phase 1 Collaboration Opportunities (Seed Stage)</h3>
+                        
+                        <h4>Investors (Ask: <span class="currency">₹3 Crores</span>)</h4>
+                        <div class="collab-card">
+                            <h4>3one4 Capital <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>Why:</strong> A Bangalore-based fund with deep local network connections, ideal for securing initial partnerships and talent.</p>
+                                <ul>
+                                    <li><strong>Funding:</strong> Seed capital to achieve the ₹1.5 Cr revenue goal.</li>
+                                    <li><strong>Network:</strong> Introductions to local real estate owners and tech communities.</li>
+                                    <li><strong>Example:</strong> They could connect CLUBICLES with their portfolio companies in Bangalore to become our first corporate clients.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="collab-card">
+                            <h4>Blume Ventures <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>Why:</strong> Known for backing scalable Indian startups and providing extensive mentorship on building for the Indian market.</p>
+                                <ul>
+                                    <li><strong>Mentorship:</strong> Guidance on unit economics and scaling an asset-light model.</li>
+                                    <li><strong>Market Access:</strong> Help in refining the go-to-market strategy for India.</li>
+                                    <li><strong>Example:</strong> Blume's team could help structure deals with small space owners to ensure profitability and scalability.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <h4>Partners</h4>
+                        <div class="collab-card">
+                            <h4>Third Wave Coffee / Blue Tokai <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>How:</strong> Integrate their cafes as CLUBICLES 'Lite' zones, monetizing their non-peak hours (e.g., 11 AM - 4 PM).</p>
+                                <ul>
+                                    <li><strong>Model:</strong> Revenue-sharing on hourly passes sold through the CLUBICLES app.</li>
+                                    <li><strong>Benefit:</strong> Rapidly expands our network with high-quality, accessible locations and offers partners a new revenue stream.</li>
+                                    <li><strong>Example:</strong> A CLUBICLES member pays ₹100 for 2 hours at a Third Wave cafe; we split the revenue 70/30.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="collab-card">
+                            <h4>NSRCEL, IIM Bangalore <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>How:</strong> Offer subsidized memberships to startups in their incubation program.</p>
+                                <ul>
+                                    <li><strong>Model:</strong> Strategic partnership to become the official flexible workspace provider.</li>
+                                    <li><strong>Benefit:</strong> Access to a concentrated group of early adopters and potential long-term customers.</li>
+                                    <li><strong>Example:</strong> Offer a 'Startup Pass' giving 50 hours/month of CLUBICLES access to every NSRCEL-incubated company.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="excel-style">
+                            <h4 style="color: #000; text-align: center;">Phase 1 Market Analysis (Bangalore)</h4>
+                            <table class="excel-table">
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                    <th>Source/Target</th>
+                                </tr>
+                                <tr>
+                                    <td>Target Spaces</td>
+                                    <td class="currency">50+</td>
+                                    <td>Go-To-Market Plan</td>
+                                </tr>
+                                <tr>
+                                    <td>Target Members</td>
+                                    <td class="currency">1,000</td>
+                                    <td>Go-To-Market Plan</td>
+                                </tr>
+                                <tr>
+                                    <td>Revenue Goal</td>
+                                    <td class="currency">₹1.5 Cr</td>
+                                    <td>Financial Projections</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="phase-content" id="phase2-content">
+                        <div class="conclusion">
+                            <p>Replicate the validated Bangalore model across 5 major metro cities. This phase focuses on scaling technology, standardizing operations, and achieving significant user growth to 10,000 members.</p>
+                        </div>
+
+                        <h4>Investors (Series A)</h4>
+                        <div class="collab-card">
+                            <h4>Peak XV Partners (Sequoia India) <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>Why:</strong> Unmatched experience in scaling marketplace models across India and Southeast Asia.</p>
+                                <ul>
+                                    <li><strong>Funding:</strong> Growth capital for multi-city expansion and tech development.</li>
+                                    <li><strong>Expertise:</strong> Playbooks for rapid scaling, hiring, and building a national brand.</li>
+                                    <li><strong>Example:</strong> Leveraging their experience with companies like OYO to navigate the complexities of a multi-city, asset-light real estate network.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="collab-card">
+                            <h4>Nexus Venture Partners <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>Why:</strong> Strong focus on enterprise and B2B SaaS, which aligns with CLUBICLES' potential for corporate offerings.</p>
+                                <ul>
+                                    <li><strong>B2B Access:</strong> Connections to large corporations looking for flexible workspace solutions for their employees.</li>
+                                    <li><strong>Operational Scaling:</strong> Guidance on building a robust operational backbone to manage 10,000+ members.</li>
+                                    <li><strong>Example:</strong> Introduce CLUBICLES to a portfolio IT firm to replace their traditional office lease with a distributed work model.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <h4>Partners</h4>
+                        <div class="collab-card">
+                            <h4>WeWork / Awfis <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>How:</strong> A partnership, not competition. We help them fill unsold inventory and off-peak capacity.</p>
+                                <ul>
+                                    <li><strong>Model:</strong> API integration to list their available 'hot desks' on the CLUBICLES platform at dynamic prices.</li>
+                                    <li><strong>Benefit:</strong> WeWork increases its occupancy rates without discounting its brand, and CLUBICLES adds premium locations to its network.</li>
+                                    <li><strong>Example:</strong> A WeWork desk that's empty after 5 PM can be listed on CLUBICLES for a 3-hour evening pass.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="collab-card">
+                            <h4>MakeMyTrip / Goibibo <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>How:</strong> Target business travelers who need workspaces on the go.</p>
+                                <ul>
+                                    <li><strong>Model:</strong> Offer a "Workcation Pass" as an add-on during flight or hotel bookings.</li>
+                                    <li><strong>Benefit:</strong> Access to a massive, relevant user base (travelers) and a powerful distribution channel.</li>
+                                    <li><strong>Example:</strong> When a user books a flight to Mumbai on MakeMyTrip, they get a prompt: "Add 1-day access to a workspace near your hotel for ₹499."</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="excel-style">
+                            <h4 style="color: #000; text-align: center;">Phase 2 Market Analysis (Metro Cities)</h4>
+                            <table class="excel-table">
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                    <th>Source/Target</th>
+                                </tr>
+                                <tr>
+                                    <td>Target Cities</td>
+                                    <td class="currency">5</td>
+                                    <td>Go-To-Market Plan</td>
+                                </tr>
+                                <tr>
+                                    <td>Target Members</td>
+                                    <td class="currency">10,000</td>
+                                    <td>Go-To-Market Plan</td>
+                                </tr>
+                                <tr>
+                                    <td>Revenue Goal</td>
+                                    <td class="currency">₹7.2 Cr</td>
+                                    <td>Financial Projections</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="phase-content" id="phase3-content">
+                        <div class="conclusion">
+                            <p>Achieve market leadership by expanding to Tier-2 and Tier-3 cities, reaching 50,000+ members. This phase focuses on profitability, network effects, and launching ancillary services like community events and B2B dashboards.</p>
+                        </div>
+                        
+                        <h4>Investors (Series B/Growth)</h4>
+                        <div class="collab-card">
+                            <h4>Warburg Pincus <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>Why:</strong> A global private equity firm with deep expertise in real estate and technology investments.</p>
+                                <ul>
+                                    <li><strong>Capital:</strong> Significant funding for aggressive nationwide expansion and potential acquisitions.</li>
+                                    <li><strong>Strategic Guidance:</strong> Expertise in preparing for profitability and potential IPO.</li>
+                                    <li><strong>Example:</strong> Help structure large-scale deals with national real estate developers to embed CLUBICLES spaces within new projects.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="collab-card">
+                            <h4>SoftBank Vision Fund <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>Why:</strong> Known for making large, category-defining bets to fuel hyper-growth and market dominance.</p>
+                                <ul>
+                                    <li><strong>Dominance Capital:</strong> Funding to rapidly capture market share across all of India, solidifying CLUBICLES as the #1 player.</li>
+                                    <li><strong>Global Network:</strong> Access to a global ecosystem of tech companies for partnerships.</li>
+                                    <li><strong>Example:</strong> Fund a major marketing blitz to make "CLUBICLES" synonymous with "flexible working" in India.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h4>Partners</h4>
+                        <div class="collab-card">
+                            <h4>NASSCOM <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>How:</strong> Become the preferred flexible workspace partner for its thousands of member IT companies.</p>
+                                <ul>
+                                    <li><strong>Model:</strong> A corporate package offering CLUBICLES credits to employees of member companies, facilitating a hybrid work model.</li>
+                                    <li><strong>Benefit:</strong> Unlocks the entire Indian IT sector as a potential B2B market.</li>
+                                    <li><strong>Example:</strong> An IT company buys a bulk package of 10,000 CLUBICLES credits to distribute among its remote employees nationwide.</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="collab-card">
+                            <h4>Major Real Estate Developers (DLF, Prestige Group) <span class="expand-icon">+</span></h4>
+                            <div class="collab-details">
+                                <p><strong>How:</strong> Integrate "CLUBICLES-powered" co-working spaces as a standard amenity in new residential and commercial towers.</p>
+                                <ul>
+                                    <li><strong>Model:</strong> Management contract where developers build the space, and CLUBICLES operates it and integrates it into our network.</li>
+                                    <li><strong>Benefit:</strong> Asset-light expansion and a unique selling proposition for developers.</li>
+                                    <li><strong>Example:</strong> A new Prestige apartment complex in Hyderabad features a resident-exclusive co-working space managed by CLUBICLES.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="excel-style">
+                            <h4 style="color: #000; text-align: center;">Phase 3 Market Analysis (Nationwide)</h4>
+                            <table class="excel-table">
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                    <th>Source/Target</th>
+                                </tr>
+                                <tr>
+                                    <td>Target Spaces</td>
+                                    <td class="currency">500+</td>
+                                    <td>Go-To-Market Plan</td>
+                                </tr>
+                                <tr>
+                                    <td>Target Members</td>
+                                    <td class="currency">50,000</td>
+                                    <td>Go-To-Market Plan</td>
+                                </tr>
+                                <tr>
+                                    <td>Revenue Goal</td>
+                                    <td class="currency">₹30 Cr</td>
+                                    <td>Financial Projections</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="conclusion" style="margin-top: 50px;">
+                        <p>CLUBICLES' phased rollout allows for strategic partnerships and investments at each stage of growth, mitigating risk while building a powerful network effect to become the definitive platform for the future of work in India.</p>
+                    </div>
+                    
+                    <div class="slide-footer">
+                        CLUBICLES - Work anywhere, belong everywhere.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tab functionality
+            const tabs = document.querySelectorAll('.phase-tab');
+            const contents = document.querySelectorAll('.phase-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(item => item.classList.remove('active'));
+                    contents.forEach(item => item.classList.remove('active'));
+                    
+                    tab.classList.add('active');
+                    const target = document.getElementById(tab.dataset.phase + '-content');
+                    if (target) {
+                        target.classList.add('active');
+                    }
+                });
+            });
+
+            // Click-to-expand functionality
+            const collabCards = document.querySelectorAll('.collab-card');
+            collabCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    card.classList.toggle('expanded');
+                });
+            });
+        });
+    </script>
+</body>
+</html>
